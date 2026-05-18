@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ask4ward | Güncel Veri Sorgulama</title>
+    <!-- Tailwind CSS CDN --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font (Başlıklar ve Ana Metin için) --><link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* ASK4WARD - SİYAH AĞIRLIKLI / KIRMIZI VURGU TEMA */
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Tamamen siyah arka plan */
+            background-color: #000000;
+            background-image: radial-gradient(circle at 50% 0%, #200505 0%, #000000 60%);
+            min-height: 100vh;
+            color: #d1d5db; /* Açık gri metin */
+        }
+        .ai-card {
+            background-color: #050505; /* Neredeyse siyah kart */
+            /* Hafif kırmızımsı koyu gölge */
+            box-shadow: 0 0 40px -10px rgba(220, 38, 38, 0.15);
+            border: 1px solid #333333; /* Varsayılan border gri */
+            border-radius: 1.5rem; 
+            position: relative;
+            overflow: hidden;
+        }
+        /* Kartın üstüne ince bir kırmızı çizgi (dekoratif) */
+        .ai-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #dc2626, transparent);
+        }
+        .search-button {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            /* Koyu kırmızı buton */
+            background-color: #7f1d1d;
+            border: 1px solid #991b1b;
+            color: #fee2e2;
+        }
+        .search-button:hover {
+            background-color: #991b1b;
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.4);
+            transform: translateY(-1px);
+        }
+        .search-button:active {
+            transform: translateY(0);
+        }
+        .spinner {
+            border-top-color: transparent;
+            border-left-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #questionInput {
+            background-color: #0a0a0a; /* Çok koyu gri input */
+            border: 1px solid #262626;
+            color: #f3f4f6;
+            transition: all 0.3s ease;
+        }
+        #questionInput:focus {
+            background-color: #000000;
+            border-color: #dc2626; /* Odaklanınca kırmızı border */
+            box-shadow: 0 0 0 1px #dc2626;
+            outline: none;
+        }
+        #answerDisplay {
+            /* Terminal havası */
+            background-color: #000000;
+            border-left: 3px solid #dc2626; /* Sadece sol tarafta kırmızı çizgi */
+            color: #e5e7eb;
+            font-family: 'Consolas', 'Monaco', monospace;
+            line-height: 1.6;
+        }
+        /* Vurgulu kelimeler için stil */
+        #answerDisplay strong {
+            color: #ef4444; /* Kalın yazılar kırmızı */
+        }
+        #resultTitle {
+            color: #dc2626; 
+        }
+        .ai-icon {
+            color: #dc2626; 
+            filter: drop-shadow(0 0 5px rgba(220, 38, 38, 0.5));
+        }
+        #sourcesDisplay ul li a {
+            color: #ef4444;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        #sourcesDisplay ul li a:hover {
+            color: #fca5a5;
+            border-bottom-color: #fca5a5;
+        }
+        .header-logo {
+            position: absolute;
+            top: 1rem; 
+            left: 1rem; 
+            width: 80px; 
+            height: auto; 
+            z-index: 10; 
+            filter: brightness(0.9); /* Logoyu biraz daha karanlık temaya uydur */
+        }
+        @media (max-width: 768px) {
+            .header-logo {
+                width: 60px;
+                top: 0.75rem;
+                left: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <img src="https://iili.io/f9Ycevj.png" alt="4D Logo" class="header-logo">
+
+    <div id="app" class="p-4 flex items-center justify-center min-h-screen">
+        <div class="ai-card p-8 md:p-12 w-full max-w-2xl">
+            <div class="flex items-center justify-center mb-8">
+                <!-- SVG Robot ikonu -->
+                <svg class="w-8 h-8 ai-icon mr-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a2 2 0 0 0-2 2v2a2 2 0 0 0 4 0V4a2 2 0 0 0-2-2z"></path>
+                    <path d="M16 16c0 2.21-1.79 4-4 4s-4-1.79-4-4"></path>
+                    <path d="M18 10h-2"></path>
+                    <path d="M8 10H6"></path>
+                    <path d="M21 16h-2a2 2 0 0 0-2 2v2a2 2 0 0 0 4 0v-2a2 2 0 0 0-2-2z"></path>
+                    <path d="M5 16H3a2 2 0 0 1-2-2v-2a2 2 0 0 1 4 0v2a2 2 0 0 1-2 2z"></path>
+                </svg>
+                <h1 class="text-3xl font-extrabold text-white tracking-tight">
+                    ask<span class="text-red-600">4ward</span>
+                </h1>
+            </div>
+            
+            <p class="text-gray-500 mb-8 text-center text-sm md:text-base font-medium">
+                FIRST programları (FRC, FTC, FLL) veritabanı sorgulama arayüzü.
+            </p>
+
+            <!-- Soru Giriş Alanı -->
+            <div class="relative">
+                <textarea id="questionInput" rows="3"
+                        class="w-full p-4 rounded-xl resize-none text-sm md:text-base"
+                        placeholder="Sorgunuzu buraya girin (Örn: FRC 2025 oyun teması)..."
+                ></textarea>
+            </div>
+
+            <button id="askButton"
+                    class="search-button w-full mt-6 flex items-center justify-center px-6 py-4 font-bold rounded-xl shadow-lg transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    onclick="askAI()">
+                <div id="loadingIndicator" class="hidden flex items-center">
+                    <div class="spinner border-2 border-red-200 rounded-full w-4 h-4 mr-3"></div>
+                    <span class="text-sm tracking-widest">ANALİZ EDİLİYOR...</span>
+                </div>
+                <span id="buttonText" class="tracking-widest">SORGULA</span>
+            </button>
+
+            <!-- Sonuç Alanı -->
+            <div id="resultContainer" class="mt-10 pt-6 border-t border-gray-900">
+                <h2 class="text-lg font-bold mb-4 hidden flex items-center" id="resultTitle">
+                    <span class="w-2 h-2 bg-red-600 rounded-full mr-2"></span>
+                    SİSTEM YANITI
+                </h2>
+                <div id="answerDisplay" class="p-6 rounded-r-lg transition duration-300 min-h-[60px] text-sm md:text-base">
+                    <p class="text-center text-gray-700 italic text-sm">
+                        Sorunuzun cevabı burada görüntülenecek.
+                    </p>
+                </div>
+
+                <!-- Kaynaklar Alanı -->
+                <div id="sourcesDisplay" class="mt-6 text-xs text-gray-500 hidden">
+                    <p class="uppercase tracking-wider font-bold mb-2 text-gray-600">Referanslar</p>
+                    <ul id="sourcesList" class="space-y-1 ml-1">
+                        <!-- Kaynak listesi buraya gelecek -->
+                    </ul>
+                </div>
+
+                <!-- Hata Mesajı Alanı -->
+                <div id="errorDisplay" class="hidden mt-4 bg-red-950/30 border border-red-900/50 text-red-400 p-4 rounded-lg text-sm">
+                    <!-- Hata mesajı buraya gelecek -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase ve AI API Entegrasyonu -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firestore loglarını etkinleştir (Gerekirse)
+        // setLogLevel('debug');
+
+        const questionInput = document.getElementById('questionInput');
+        const askButton = document.getElementById('askButton');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const buttonText = document.getElementById('buttonText');
+        const answerDisplay = document.getElementById('answerDisplay');
+        const sourcesDisplay = document.getElementById('sourcesDisplay');
+        const sourcesList = document.getElementById('sourcesList');
+        const resultTitle = document.getElementById('resultTitle');
+        const errorDisplay = document.getElementById('errorDisplay');
+
+        // Global Firebase değişkenleri (Canvas tarafından sağlanır)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+
+        // --- Firebase ve Yetkilendirme Başlatma ---
+        const initializeFirebase = async () => {
+            if (!firebaseConfig) {
+                console.error("Firebase yapılandırması bulunamadı.");
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                // Yetkilendirme
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                console.log("Firebase ve Yetkilendirme Başarılı.");
+
+            } catch (error) {
+                console.error("Firebase başlatılırken hata oluştu:", error);
+                errorDisplay.textContent = 'Hata: Uygulama başlatılamadı. Lütfen konsolu kontrol edin.';
+                errorDisplay.classList.remove('hidden');
+            }
+        };
+
+        // Pencere yüklendiğinde Firebase'i başlat
+        window.onload = initializeFirebase;
+
+        // Gemini API anahtarını boş bırakın
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // --- Markdown'ı Temel HTML'e Çevirme Fonksiyonu (Bold Desteği) ---
+        const markdownToHtml = (markdown) => {
+            // **kalın** yazıları <strong>kalın</strong> olarak değiştirme
+            let html = markdown.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            // Yeni satırları <br> ile değiştirme
+            html = html.replace(/\n/g, '<br>');
+            return html;
+        };
+
+        // --- Yapay Zeka Sorgulama Fonksiyonu ---
+        window.askAI = async () => {
+            const userQuery = questionInput.value.trim();
+            if (!userQuery) {
+                errorDisplay.textContent = 'Lütfen bir sorgu metni giriniz.';
+                errorDisplay.classList.remove('hidden');
+                return;
+            }
+
+            // Arayüz durumunu güncelle
+            askButton.disabled = true;
+            buttonText.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+            errorDisplay.classList.add('hidden');
+            answerDisplay.innerHTML = '';
+            sourcesDisplay.classList.add('hidden');
+            sourcesList.innerHTML = '';
+            resultTitle.classList.add('hidden');
+            
+            // Sistem talimatı: Kesinlik ve güncellik vurgulandı.
+            const systemPrompt = "You are an expert on the 'FIRST' competition (For Inspiration and Recognition of Science and Technology). Your goal is to answer questions about FIRST programs (like FRC, FTC, FLL) **concisely and accurately in Turkish**. You must ensure the information is strictly based on the provided **up-to-date search results**. Use basic markdown syntax like **bold** when appropriate.";
+            
+            // Türkçe ve İngilizce arama sorguları eklemek için kullanıcı sorgusunu kullanma
+            const englishQuery = `FIRST competition ${userQuery}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                // Google Search ile bilgi toplama
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                // Google Search arama sorgularını hem Türkçe hem İngilizce olarak ekleme
+                config: {
+                    searchQueries: [userQuery, englishQuery]
+                }
+            };
+
+            const maxRetries = 3;
+            let currentRetry = 0;
+
+            while (currentRetry < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API Hatası: ${response.status} ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const text = candidate.content.parts[0].text;
+                        
+                        // Markdown'dan HTML'e dönüştür
+                        const htmlText = markdownToHtml(text);
+                        // Cevap bir rapor gibi görüntülenecek
+                        answerDisplay.innerHTML = htmlText;
+                        resultTitle.classList.remove('hidden');
+
+                        // Kaynakları Çıkarma
+                        let sources = [];
+                        const groundingMetadata = candidate.groundingMetadata;
+                        if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                            sources = groundingMetadata.groundingAttributions
+                                .map(attribution => ({
+                                    uri: attribution.web?.uri,
+                                    title: attribution.web?.title,
+                                }))
+                                .filter(source => source.uri && source.title);
+                        }
+
+                        if (sources.length > 0) {
+                            sourcesList.innerHTML = sources.map(source => 
+                                `<li><a href="${source.uri}" target="_blank" class="text-red-400 hover:text-red-300 hover:underline">› ${source.title}</a></li>`
+                            ).join('');
+                            sourcesDisplay.classList.remove('hidden');
+                        }
+
+                    } else {
+                        throw new Error("Yapay zekadan geçerli bir yanıt alınamadı.");
+                    }
+                    
+                    // Başarılı olursa döngüyü sonlandır
+                    break; 
+
+                } catch (error) {
+                    currentRetry++;
+                    console.error("API sorgusunda hata:", error);
+                    if (currentRetry >= maxRetries) {
+                        errorDisplay.textContent = `Üzgünüm, sorgu yanıtlanamadı: ${error.message}`;
+                        errorDisplay.classList.remove('hidden');
+                    } else {
+                        const delay = Math.pow(2, currentRetry) * 1000;
+                        console.log(`Yeniden deneme: ${currentRetry}/${maxRetries} (Gecikme: ${delay}ms)`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                }
+            }
+
+            // Arayüz durumunu sıfırla
+            askButton.disabled = false;
+            buttonText.classList.remove('hidden');
+            loadingIndicator.classList.add('hidden');
+        };
+
+    </script>
+</body>
+</html>
